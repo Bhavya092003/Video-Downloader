@@ -1,0 +1,27 @@
+services:
+  app:
+    build: .
+    container_name: media-downloader
+    restart: unless-stopped
+    env_file: .env
+    # Only reachable from this machine; the tunnel (or Tailscale) is how others get in.
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - downloads:/srv/app/downloads
+    security_opt:
+      - no-new-privileges:true
+
+  # Optional: a free Cloudflare "quick tunnel" that gives you a public https link.
+  # Start it with:  docker compose --profile tunnel up -d
+  # Find the link with:  docker compose logs cloudflared | grep trycloudflare
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://app:8000
+    depends_on:
+      - app
+
+volumes:
+  downloads:

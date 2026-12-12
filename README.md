@@ -17,7 +17,9 @@ Built with [FastAPI](https://fastapi.tiangolo.com/), [yt-dlp](https://github.com
 - Live progress with speed and time remaining
 - Handles streams served as HLS (`.m3u8`) playlists
 - Light and dark theme that follows your system setting
-- Runs only on your own machine (binds to `127.0.0.1`)
+- Runs on your own machine (binds to `127.0.0.1` by default)
+- Optional password, rate limits, and size/length caps for sharing with friends
+- Docker setup for self-hosting
 
 ## Requirements
 
@@ -33,7 +35,7 @@ Built with [FastAPI](https://fastapi.tiangolo.com/), [yt-dlp](https://github.com
    ```
 3. Clone the repo and run the launcher:
    ```
-   git clone https://github.com/bhavya092003/video-downloader.git
+   git clone https://github.com/<your-username>/video-downloader.git
    cd video-downloader
    run.bat
    ```
@@ -45,7 +47,7 @@ Built with [FastAPI](https://fastapi.tiangolo.com/), [yt-dlp](https://github.com
 
 ```bash
 # FFmpeg: brew install ffmpeg   or   sudo apt install ffmpeg
-git clone https://github.com/bhavya092003/video-downloader.git
+git clone https://github.com/<your-username>/video-downloader.git
 cd video-downloader
 python3 -m venv venv
 source venv/bin/activate
@@ -70,25 +72,50 @@ video-downloader/
 │   ├── main.py          # FastAPI backend and yt-dlp download jobs
 │   └── static/
 │       └── index.html   # Single-page frontend (HTML, CSS, JS)
-├── docs/                # Screenshots
+├── docker/
+│   └── entrypoint.sh    # Updates yt-dlp, then starts the app
+├── docs/
+│   └── deployment.md    # Home hosting and sharing guide
+├── Dockerfile
+├── docker-compose.yml
+├── .env.example         # Settings template
 ├── requirements.txt
 ├── run.bat              # Windows launcher
 ├── LICENSE
 └── README.md
 ```
 
-Downloaded files are written to a `downloads/` folder (created at runtime, ignored by git) and deleted after one hour.
+Files are written to a temporary `downloads/` folder (created at runtime, ignored by git) and are deleted from the server as soon as the file has been sent to the browser. Anything abandoned is removed after an hour.
 
 ## API
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| `GET` | `/api/health` | Reports whether FFmpeg is found and the yt-dlp version |
+| `GET` | `/healthz` | Simple status check (no password needed, reveals nothing else) |
 | `POST` | `/api/info` | Takes `{url}` and returns title, thumbnail, duration, and available heights |
 | `GET` | `/api/thumb` | Proxies a thumbnail so sites that block hotlinking still work |
 | `POST` | `/api/download` | Starts a download job and returns its `id` |
 | `GET` | `/api/status/{id}` | Returns progress, speed, and time remaining |
 | `GET` | `/api/file/{id}` | Sends the finished file |
+
+## Sharing it with friends (self-hosting)
+
+The repo includes a `Dockerfile` and `docker-compose.yml` for running the app at home, for example on a Raspberry Pi, and sharing it through a tunnel with a password. See [docs/deployment.md](docs/deployment.md) for the full guide.
+
+Settings are read from environment variables (copy `.env.example` to `.env`):
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `ACCESS_PASSWORD` | empty | If set, visitors must enter it (any username) |
+| `HOST` / `PORT` | `127.0.0.1` / `8000` | Where the server listens |
+| `TRUST_PROXY` | off | Set to `1` behind a tunnel so rate limits use the real visitor IP |
+| `MAX_CONCURRENT_DOWNLOADS` | `2` | Downloads running at once |
+| `MAX_DURATION_SECONDS` | `10800` | Longest video allowed |
+| `MAX_FILESIZE_MB` | `1000` | Largest file allowed |
+| `MAX_TEMP_MB` | `2500` | New downloads are refused while temporary files exceed this |
+| `DOWNLOAD_DIR` | `./downloads` | Where temporary files are written (use RAM on a Pi) |
+| `RATE_LIMIT_PER_MIN` | `20` | Fetch/download requests per visitor per minute |
+| `FILE_MAX_AGE_SECONDS` | `3600` | How long finished files are kept |
 
 ## Troubleshooting
 

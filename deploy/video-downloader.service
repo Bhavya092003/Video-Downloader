@@ -1,0 +1,48 @@
+[Unit]
+Description=Media downloader
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=videodl
+Group=videodl
+WorkingDirectory=/opt/video-downloader
+EnvironmentFile=/opt/video-downloader/.env
+
+# Sites change often, so update yt-dlp each time the service starts (a failure here is ignored)
+ExecStartPre=-/opt/video-downloader/venv/bin/python -m pip install --quiet -U yt-dlp
+ExecStart=/opt/video-downloader/venv/bin/python -m app.main
+Restart=on-failure
+RestartSec=5
+
+# Keep other services on this machine (for example AdGuard Home DNS) responsive
+Nice=10
+CPUWeight=20
+CPUQuota=200%
+MemoryHigh=3G
+MemoryMax=4G
+TasksMax=200
+IOWeight=50
+
+# Sandbox: the app runs as its own user and can only write to its own folders
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectProc=invisible
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+UMask=0077
+ReadWritePaths=/opt/video-downloader /dev/shm
+
+[Install]
+WantedBy=multi-user.target

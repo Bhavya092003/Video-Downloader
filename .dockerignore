@@ -1,0 +1,11 @@
+.git
+.github
+venv
+.venv
+downloads
+__pycache__
+*.pyc
+.env
+docs
+*.zip
+run.bat

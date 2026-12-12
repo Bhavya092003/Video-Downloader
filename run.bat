@@ -26,5 +26,5 @@ if errorlevel 1 (
 
 echo.
 echo Open http://127.0.0.1:8000 in your browser. Press Ctrl+C to stop.
-python app/main.py
+python -m app.main
 pause
