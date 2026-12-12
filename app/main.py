@@ -289,7 +289,7 @@ def get_file(job_id: str):
 # ---------- web page ----------
 @app.get("/")
 def index():
-    return FileResponse(BASE_DIR / "index.html")
+    return FileResponse(BASE_DIR / "static" / "index.html")
 
 
 if __name__ == "__main__":
